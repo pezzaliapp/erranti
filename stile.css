@@ -48,6 +48,9 @@ figure{margin:8px 0 0;border-top:1px solid var(--riga);padding-top:16px}
 figcaption{margin-top:8px}
 #riga-peso{border-top:1px solid var(--riga);padding-top:14px;margin:16px 0}
 #peso{width:76px;padding:0 8px;background:var(--fondo)}
+#viste{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#viste:empty{display:none}
+#viste button:not([aria-pressed=true]){background:var(--fondo)}
 #vicini{display:flex;flex-wrap:wrap;gap:8px}
 #vicini p{width:100%;margin:0;color:var(--tenue)}
 #vicini button{background:var(--fondo)}

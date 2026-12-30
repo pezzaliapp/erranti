@@ -33,4 +33,4 @@ Poi apri http://localhost:8000
 - **Saturno, Urano, Nettuno:** this work used data acquired from the NASA/ESA HST Space Telescope, associated with OPAL program (PI: Simon, GO13937), and archived by the Space Telescope Science Institute, which is operated by the Association of Universities for Research in Astronomy, Inc. DOI: [10.17909/T9G593](https://doi.org/10.17909/T9G593)
 - **Carattere:** Schibsted Grotesk, licenza SIL Open Font (`font/OFL.txt`).
 
-Alcune mappe hanno una tinta aggiunta e le zone mai fotografate sono sfumate. Sole, anelli, Haumea, Makemake, Eris e i pianeti di altre stelle sono illustrazioni. Progetto indipendente, non approvato né sostenuto da NASA, ESA o USGS.
+Alcune mappe hanno una tinta aggiunta e le zone mai fotografate sono sfumate. Gli anelli di Saturno vengono da PIA11142 e PIA08389 (NASA/JPL/Space Science Institute) e dai profili di opacità di Cassini UVIS (PDS Ring-Moon Systems Node). Sole, anelli di Urano e Nettuno, Haumea, Makemake, Eris e i pianeti di altre stelle sono illustrazioni. Progetto indipendente, non approvato né sostenuto da NASA, ESA o USGS.

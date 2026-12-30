@@ -70,9 +70,24 @@ def hubble(n):  # Saturno, Urano, Nettuno: fasce e nubi vere di Hubble, colore r
     res = (res - col) * passo(sfoca(ok.astype(np.float32), 8), .7, 1); lo, hi = np.percentile(riga, [14, 95] if n == "saturno" else [1, 99]); hi = hi + (.35 if n == "nettuno" else 0) * (hi - lo) + (.12 if n == "nettuno" else 0)
     salva(tinta(np.clip((riga[:, None] + res * tieni - lo) / (hi - lo), 0, 1), *T), n, 90)
 def venere(): salva(apri("v_venere.jpg") * np.array([.98, .95, .95]), "venere", 82)
-FUNZIONI = {"terra": terra, "luna": luna, "marte": marte, "venere": venere}
+def anelli():
+    """Striscia radiale da 72.000 a 141.000 km. Tre fasce: lato illuminato, lato in ombra, opacità."""
+    import glob; W = 4096; km = 72000 + (np.arange(W) + .5) * 69000 / W; Image.MAX_IMAGE_PIXELS = None; fasce = []
+    noti = [77870, 87500, 117570, 133589, 136774, 140220]  # Colombo, Maxwell, bordo B, Encke, bordo A, anello F
+    for f, y, px in (("anelli-luce", 761, [1690, 3325, 8103, 10582, 11064, 11632]), ("anelli-ombra", 481, [960, 2467, 7256, 9798, 10305, 10905])):
+        g = np.asarray(Image.open(f"{D}/{f}.jpg").convert("RGB"), np.float32)[y - 5:y + 6].mean(0); k0 = (px[1] - px[0]) / (noti[1] - noti[0]); X = np.interp(km, noti, px); X = np.where(km < noti[0], px[0] + (km - noti[0]) * k0, X)
+        fasce.append(np.stack([np.interp(X, np.arange(len(g)), g[:, c]) for c in range(3)], -1))
+    T = []
+    for f in sorted(glob.glob(f"{D}/anelli-*.tab")):
+        a = np.array([[float(x) for x in l.split(",")[:6]] for l in open(f) if l.count(",") > 5]); r, segnale, tau, mx = a[:, 0], a[:, 3], a[:, 4], a[:, 5]
+        t = np.where(tau >= 0, tau, np.nan); v = ~np.isnan(t); T.append(np.interp(km, r[v], t[v]))
+    tau = np.clip(np.median(T, 0), 0, 6); op = (1 - np.exp(-tau / .5)) * 255
+    a = np.concatenate([np.repeat(x[None], 64, 0) for x in (*fasce, np.repeat(op[:, None], 3, 1))]); Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(f"{O}/saturno-a.jpg", quality=93, subsampling=0, optimize=True)
+    for n, q in (("C", 82000), ("B", 105000), ("Cassini", 119000), ("A", 128000), ("Encke", 133589)): i = int((q - 72000) / 69000 * W); print(n, fasce[0][i].round(), fasce[1][i].round(), "opacita", op[i].round())
+FUNZIONI = {"terra": terra, "luna": luna, "marte": marte, "venere": venere, "anelli": anelli}
 def fai(n):
     FUNZIONI[n]() if n in FUNZIONI else luna_grigia(n) if n in GRIGI else hubble(n) if n in ("saturno", "urano", "nettuno") else semplice(n)
+    if n == "anelli": return
     im = Image.open(f"{O}/{n}.jpg").resize((1024, 512), Image.LANCZOS)  # anteprima
     if n == "terra": a = np.asarray(im, np.float32); k = np.asarray(Image.open(f"{O}/terra-b.jpg").resize((1024, 512), Image.LANCZOS), np.float32)[..., :1] / 255; im = Image.fromarray((a * (1 - k) + 242 * k).astype(np.uint8))
     im.save(f"{O}/{n}-p.jpg", quality=80, optimize=True)

@@ -6,6 +6,7 @@
 <meta name="description" content="Atlante 3D gratuito in italiano: vola tra pianeti e lune con mappe reali di NASA, ESA e USGS, e tra oltre 6.400 pianeti di altre stelle.">
 <meta property="og:title" content="Erranti, atlante dei pianeti"><meta property="og:description" content="Vola tra pianeti e lune con mappe reali, gratis e nel browser."><meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23e8d3a2'/%3E%3Cellipse cx='16' cy='16' rx='15' ry='4' fill='none' stroke='%23b8a47c' stroke-width='2' transform='rotate(-18 16 16)'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icone/180.png"><meta name="theme-color" content="#0d0912"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Erranti">
 <link rel="stylesheet" href="stile.css">
 </head><body>
 <canvas id="cielo" aria-label="Vista 3D dei pianeti. Trascina per girare, usa la rotella o due dita per avvicinarti."></canvas>
@@ -20,6 +21,7 @@
   <div class="testa"><div><p id="tipo"></p><h1 id="nome"></h1></div><button id="espandi" type="button" aria-expanded="false">Scheda</button></div>
   <div class="corpo">
     <p id="testo"></p>
+    <div id="viste"></div>
     <dl id="dati"></dl>
     <figure><svg id="confronto" role="img"></svg><figcaption id="conf-testo"></figcaption></figure>
     <p id="riga-peso"><label for="peso">Se sulla Terra pesi</label> <input id="peso" type="number" min="1" max="500" value="70" inputmode="numeric"> kg, <span id="peso-qui"></span></p>
@@ -47,9 +49,14 @@
       <label class="v" for="ordine">Ordina per</label><select id="ordine"><option value="vicini">Prima i più vicini</option><option value="recenti">Prima i più recenti</option><option value="grandi">Prima i più grandi</option><option value="piccoli">Prima i più piccoli</option><option value="caldi">Prima i più caldi</option><option value="nome">In ordine di nome</option></select>
       <button id="caso" type="button">Uno a caso</button></div>
     <p id="conta" aria-live="polite"></p><ul id="lista"></ul><button id="altri" type="button">Mostra altri</button></section>
+  <details id="offline"><summary>Installa e usa senza rete</summary>
+    <p id="come">Su iPhone e iPad: apri la pagina in Safari, tocca Condividi e poi “Aggiungi alla schermata Home”. Su Android e computer: usa “Installa app” o “Aggiungi a schermata Home” nel menu del browser.</p>
+    <button id="installa" type="button" hidden>Installa Erranti</button>
+    <p>Dopo la prima visita l’app si apre anche senza rete, con le mappe leggere. Se vuoi tutte le mappe ad alta definizione, scaricale qui: sono circa 25 MB.</p>
+    <button id="scarica" type="button">Scarica tutte le mappe</button> <span id="scaricate" role="status"></span></details>
   <details><summary>Dati, precisione e licenze</summary>
-    <p>Posizioni di Sole e pianeti calcolate con gli elementi orbitali approssimati pubblicati dal JPL della NASA, validi dal 1800 al 2050. Per pianeti nani e lune le posizioni sono indicative. Dimensioni e distanze sono in scala reale.</p>
-    <p>Pianeti, Cerere, Plutone e tutte le lune usano mappe reali di sonde e telescopi: i crediti sono nelle schede. NASA, ESA e USGS non sostengono né approvano questo progetto. Il Sole e gli anelli sono disegnati, come Haumea, Makemake ed Eris, che nessuna sonda ha mai visitato. I pianeti di altre stelle hanno un aspetto immaginario, basato su taglia e temperatura, e una posizione sull’orbita arbitraria. Le stelle di sfondo sono illustrative.</p>
+    <p>Posizioni di Sole e pianeti calcolate con gli elementi orbitali approssimati pubblicati dal JPL della NASA, validi dal 1800 al 2050. Per pianeti nani e lune le posizioni sono indicative. Dimensioni e distanze sono in scala reale. Raggi, masse e gravità confrontati il 30 dicembre 2026 con le tabelle del JPL, da cui viene anche il numero delle lune, che cresce con le nuove scoperte. La gravità dei pianeti giganti è quella all’equatore, al livello delle nubi più alte.</p>
+    <p>Pianeti, Cerere, Plutone e tutte le lune usano mappe reali di sonde e telescopi: i crediti sono nelle schede. NASA, ESA e USGS non sostengono né approvano questo progetto. Gli anelli di Saturno vengono dalle immagini della sonda Cassini, con l’opacità misurata dal suo strumento UVIS. Colori e contrasto di molte mappe sono ritoccati. Il Sole e gli anelli di Urano e Nettuno sono disegnati, come Haumea, Makemake ed Eris, che nessuna sonda ha mai visitato. I pianeti di altre stelle hanno un aspetto immaginario, basato su taglia e temperatura, e una posizione sull’orbita arbitraria. Le stelle di sfondo sono illustrative.</p>
     <p>Pianeti di altre stelle: tabella Planetary Systems Composite del <a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>, gestito dal Caltech per conto della NASA. Raggi e masse non misurati sono stime e la scheda lo segnala. “Temperati” indica solo la temperatura calcolata, non che siano abitabili.</p>
     <p>Progetto indipendente, non affiliato alla NASA né ad altri siti. Codice, testi e interfaccia originali. Carattere: Schibsted Grotesk, licenza SIL Open Font.</p></details>
 </dialog>

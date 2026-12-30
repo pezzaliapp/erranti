@@ -33,10 +33,14 @@ function sullOrbita(o, E) {
   const cw = Math.cos(o.w), sw = Math.sin(o.w), cO = Math.cos(o.O), sO = Math.sin(o.O), ci = Math.cos(o.i), si = Math.sin(o.i);
   return [x * (cw * cO - sw * sO * ci) - y * (sw * cO + cw * sO * ci), x * (cw * sO + sw * cO * ci) - y * (sw * sO - cw * cO * ci), x * sw * si + y * cw * si];
 }
-const gradiLuna = d => ({ L: 218.316 + 13.176396 * d, M: 134.963 + 13.064993 * d, F: 93.272 + 13.22935 * d });
+const gradiLuna = d => ({ L: 218.316 + 13.176396 * d, M: 134.963 + 13.064993 * d, F: 93.272 + 13.22935 * d, D: 297.85 + 12.190749 * d, S: 357.529 + .98560028 * d });
 function lunaRel(c, jd, extra = 0) { // posizione rispetto al pianeta; extra = angolo aggiunto lungo l'orbita
   const d = jd - 2451545;
-  if (c.luna) { const { L, M, F } = gradiLuna(d), l = (L + 6.289 * Math.sin((M + extra) * G) + extra) * G, b = 5.128 * Math.sin((F + extra) * G) * G, r = 385001 - 20905 * Math.cos((M + extra) * G); return [r * Math.cos(b) * Math.cos(l), r * Math.cos(b) * Math.sin(l), r * Math.sin(b)]; }
+  if (c.luna) { // termini principali della teoria lunare: errore di pochi decimi di grado
+    const g = gradiLuna(d), M = (g.M + extra) * G, F = (g.F + extra) * G, D = (g.D + extra) * G, S = g.S * G, { sin, cos } = Math;
+    const l = (g.L + extra + 6.289 * sin(M) + 1.274 * sin(2 * D - M) + .658 * sin(2 * D) + .214 * sin(2 * M) - .185 * sin(S) - .114 * sin(2 * F) + .059 * sin(2 * D - 2 * M) + .057 * sin(2 * D - S - M) + .053 * sin(2 * D + M) + .046 * sin(2 * D - S)) * G;
+    const b = (5.128 * sin(F) + .281 * sin(M + F) + .278 * sin(M - F) + .173 * sin(2 * D - F) + .055 * sin(2 * D - M + F) + .046 * sin(2 * D - M - F)) * G, r = 385001 - 20905 * cos(M) - 3699 * cos(2 * D - M) - 2956 * cos(2 * D) - 570 * cos(2 * M);
+    return [r * cos(b) * cos(l), r * cos(b) * sin(l), r * sin(b)]; }
   const { q, n, p } = asse(c.padre), t = (c.W[0] + c.W[1] * d + 180 + extra) * G, i = (c.inc || 0) * G;
   const p2 = sum(mul(p, Math.cos(i)), n, Math.sin(i));
   return sum(mul(q, c.a * Math.cos(t)), p2, c.a * Math.sin(t));
@@ -47,6 +51,10 @@ function posizione(c, jd) {
   const o = elementi(c, jd); return sullOrbita(o, anomalia(o));
 }
 function orientamento(c, jd, pos, pp) { // colonne X (meridiano zero), Y, Z (nord)
+  if (c.luna) { // leggi di Cassini: rotazione uniforme e asse inclinato di 1,54°, da cui la librazione
+    const { L, F } = gradiLuna(jd - 2451545), a = (L - F + 90) * G, i = 1.543 * G, z = [Math.sin(i) * Math.cos(a), Math.sin(i) * Math.sin(a), Math.cos(i)], l = (L + 180) * G, x = [Math.cos(l), Math.sin(l), 0], X = nor(sum(x, z, -dot(x, z)));
+    return [X, cross(z, X), z];
+  }
   if (c.di || c.sincrono) {
     const X = nor(sum(pp, pos, -1)); let z = c.di && !c.luna ? asse(c.padre).n : [0, 0, 1];
     z = nor(sum(z, X, -dot(z, X))); return [X, cross(z, X), z];
@@ -101,19 +109,20 @@ if(CAP>0.){float l=abs(p.z)+fb(p*9.+s,5)*.03;c=mix(c,vec3(.95,.95,.97),smoothste
 o=vec4(clamp(c,0.,1.),h);}`;
 const F_CORPO = `#version 300 es
 precision highp float;precision highp int;in vec2 v;out vec4 o;
-uniform mat3 B;uniform vec3 C,L,AC,GC;uniform vec2 F,OF,TX;uniform float PX,SC,RL,AT,AI,LU;uniform int AN,ST,MA,BR,FO;uniform sampler2D T,U;
+uniform mat3 B;uniform vec3 C,L,AC,GC;uniform vec2 F,OF,TX;uniform float PX,SC,RL,AT,AI,LU;uniform int AN,ST,MA,BR,FO,AR;uniform sampler2D T,U;
 ${RUMORE}
 vec3 li(vec3 c){return pow(max(c,0.),vec3(2.2));}
 vec4 anello(float r){float d=0.;vec3 c=vec3(.86,.77,.62);if(AN==1){if(r<1.236||r>2.33)return vec4(0);float g=.5+.5*no(vec3(r*60.,1.,4.)),f=.5+.5*no(vec3(r*230.,7.,2.));
 if(r<1.526){d=.1+.16*smoothstep(1.24,1.52,r)+.1*g;c*=.62;}else if(r<1.95){d=.72+.2*g+.1*f;c*=.86+.2*g*f;}else if(r<2.03){d=.07+.05*g;c*=.6;}else if(r<2.27){d=.55+.12*g+.05*f;c*=.8;if(abs(r-2.2165)<.0035)d=.03;}else d=.12*smoothstep(.006,.0,abs(r-2.327));}
 else if(AN==2){c=vec3(.55,.56,.58);d=.75*smoothstep(.006,.002,abs(r-2.001));for(int i=0;i<5;i++){float q=i==0?1.75:i==1?1.786:i==2?1.846:i==3?1.863:1.89;d+=.28*smoothstep(.004,.001,abs(r-q));}}
 else{c=vec3(.5,.52,.6);d=.22*smoothstep(.007,.001,abs(r-2.54))+.16*smoothstep(.006,.001,abs(r-2.148));}return vec4(li(c),clamp(d,0.,1.));}
-void main(){vec2 s=(v-OF)/F;vec3 d=normalize(B*vec3(s,1.));float b=dot(C,d);vec3 pe=C-b*d;float q=length(pe),px=PX*max(b,.01);
+vec4 vero(float r,float luce,float g){float x=(r*60268.-72000.)/69000.;if(x<.03||x>.991)return vec4(0);vec2 q=vec2(g*.873,0);vec3 c=li(textureGrad(U,vec2(x,luce>0.?.833:.5),q,vec2(0)).rgb)*(luce>0.?1.5:.6);return vec4(c,textureGrad(U,vec2(x,.167),q,vec2(0)).r);}
+void main(){vec2 s=(v-OF)/F;vec3 d=normalize(B*vec3(s,1.));float b=dot(C,d);float rr=abs(d.z)>1e-6?length((d*(C.z/d.z)-C).xy):0.,gr=min(fwidth(rr),.3);vec3 pe=C-b*d;float q=length(pe),px=PX*max(b,.01);
 vec3 Ls=normalize(vec3(L.xy,L.z*SC));vec4 fin=vec4(0);
 if(ST==1){float a=b>0.?clamp((1.-q)/px+.5,0.,1.):0.;if(a>0.){vec3 p=-pe-sqrt(max(0.,1.-q*q))*d;vec2 u=vec2(atan(p.y,p.x)*.15915494,asin(clamp(p.z,-1.,1.))*.31830989+.5);vec2 w=vec2(fract(u.x),fract(u.x+.5)-.5);float x=fwidth(w.x)<fwidth(w.y)+1e-5?w.x:w.y;vec3 c=li(textureGrad(T,vec2(x+.5,u.y),vec2(min(fwidth(w.x),fwidth(w.y)),0),vec2(0,fwidth(u.y))).rgb);float m=sqrt(max(0.,1.-q*q));c*=.5+.95*m;fin=vec4(c*1.15,1.)*a;}
 float e=b>0.?max(q-1.,0.):9.;float an=fb(vec3(normalize(pe+1e-5)*3.),3);fin.rgb+=li(AC)*(.55*exp(-e*7.)+.16*exp(-e*(2.2-an)))*(1.-fin.a)*smoothstep(2.6,1.2,q);o=vec4(pow(fin.rgb,vec3(.4545)),fin.a);return;}
 float co=b>0.?clamp((1.-q)/px+.5,0.,1.):0.,tS=b-sqrt(max(0.,1.-q*q));
-vec4 ar=vec4(0);float tA=-1.;if(AN>0&&abs(d.z)>1e-6){tA=C.z/d.z;if(tA>0.){vec3 pt=d*tA-C;ar=anello(length(pt.xy));if(ar.a>0.){float w=dot(pt,Ls),k=length(pt-w*Ls);float om=w<0.?smoothstep(.985,1.015,k):1.;float la=sign(L.z)*sign(-d.z)>0.?1.:.38;ar.rgb*=om*la*(.55+.6*sqrt(abs(L.z)))*1.25+.004;}}}
+vec4 ar=vec4(0);float tA=-1.;if(AN>0&&abs(d.z)>1e-6){tA=C.z/d.z;if(tA>0.){vec3 pt=d*tA-C;float lt=sign(L.z)*sign(-d.z);ar=AR==1?vero(length(pt.xy),lt,gr):anello(length(pt.xy));if(ar.a>0.){float w=dot(pt,Ls),k=length(pt-w*Ls);float om=w<0.?smoothstep(.985,1.015,k):1.;if(AR==1)ar.rgb*=om*(.62+.5*sqrt(abs(L.z)))+.004;else ar.rgb*=om*(lt>0.?1.:.38)*(.55+.6*sqrt(abs(L.z)))*1.25+.004;}}}
 vec3 cs=vec3(0);if(co>0.){vec3 p=-pe-sqrt(max(0.,1.-q*q))*d;float cl=sqrt(max(1e-4,1.-p.z*p.z));vec2 u=vec2(atan(p.y,p.x)*.15915494,asin(clamp(p.z,-1.,1.))*.31830989+.5);
 vec2 w=vec2(fract(u.x),fract(u.x+.5)-.5);float fx=min(fwidth(w.x),fwidth(w.y)),fy=fwidth(u.y);vec2 uv=vec2(u.x+.5,u.y),gx=vec2(fx,0)*.8,gy=vec2(0,fy)*.8;vec4 t=textureGrad(T,uv,gx,gy);vec3 c=li(t.rgb);
 vec3 ea=vec3(-p.y,p.x,0)/cl,nn=cross(p,ea),n=p;if(RL>0.){vec2 e=max(TX,vec2(fx,fy)*.7);float hx=textureGrad(T,uv+vec2(e.x,0),gx,gy).a-textureGrad(T,uv-vec2(e.x,0),gx,gy).a,hy=textureGrad(T,uv+vec2(0,e.y),gx,gy).a-textureGrad(T,uv-vec2(0,e.y),gx,gy).a;
@@ -121,14 +130,14 @@ n=normalize(p-RL*(ea*hx/(e.x*12.566*cl)+nn*hy/(e.y*6.283)));float vi=smoothstep(
 vec3 z=vec3(0);if(FO>1)z=textureGrad(U,uv,gx,gy).rgb;if(FO==2){n=normalize(p-(ea*(z.r-.5)+nn*(z.g-.5))*2.1);}
 if(FO==3){vec2 of=vec2(dot(L,ea)/cl,dot(L,nn))*.0011;float om=textureGrad(U,uv+of,gx,gy).r;c=mix(c*(1.-.5*om),vec3(.93,.95,.97),z.r);}
 n=normalize(vec3(n.xy,n.z*SC));vec3 N0=normalize(vec3(p.xy,p.z*SC));float g=dot(N0,L),nl=dot(n,L);float dif=AT>0.?smoothstep(-.12-AT,1.,mix(g,nl,.7))*1.05:max(0.,nl)*smoothstep(-.06,.06,g);
-if(AN==1&&Ls.z*p.z<0.){float s2=-p.z/Ls.z;dif*=1.-.82*anello(length((p+Ls*s2).xy)).a;}
+if(AN==1&&Ls.z*p.z<0.){float s2=-p.z/Ls.z;float ro=length((p+Ls*s2).xy);dif*=1.-(AR==1?.9*vero(ro,1.,.004).a:.82*anello(ro).a);}
 vec3 vd=normalize(vec3(d.xy,d.z/SC));float mu=max(0.,-dot(N0,vd));vec3 lu=mix(vec3(1),LU>0.?GC:vec3(1),.35);cs=c*lu*(dif*1.45+.006);
 if(MA==1&&(FO==3||t.a<.015)){float k=FO==3?z.b*(1.-z.r):1.,rf=max(0.,dot(reflect(vd,N0),L));cs+=vec3(1.,.9,.72)*(pow(rf,90.)*.5+pow(rf,14.)*.07)*k;}
 if(FO==3)cs+=vec3(1.,.72,.38)*z.g*z.g*(1.-.8*z.r)*smoothstep(.06,-.14,g)*.9;
 if(BR==1)cs+=c*smoothstep(.15,.9,t.a)*1.6;
 if(AI>0.){float f=pow(1.-mu,3.2);cs=mix(cs,li(AC)*1.1*smoothstep(-.2,.6,g),f*AI*.8);}
 cs=1.-exp(-cs*1.35);}
-if(ar.a>0.&&(tA>tS||co<=0.))fin=vec4(ar.rgb*ar.a,ar.a);
+if(ar.a>0.&&(tA>tS||co<=0.))fin=vec4(AR==1?ar.rgb:ar.rgb*ar.a,ar.a);
 if(AI>0.&&b>0.&&q>1.-px){float e=(q-1.)/AT;vec3 u=normalize(-pe);float g=smoothstep(-.35,.5,dot(u,Ls)-.0*b);float a=exp(-max(e,0.)*1.4)*g*AI*.85*(1.-co);fin.rgb=fin.rgb*(1.-a*.5)+li(AC)*a;fin.a=max(fin.a,a*.6);}
 fin=mix(fin,vec4(cs,1.),co);if(ar.a>0.&&tA<=tS&&co>0.)fin=mix(fin,vec4(mix(fin.rgb,ar.rgb,ar.a),1.),co);
 o=vec4(pow(fin.rgb,vec3(.4545)),fin.a);}`;
@@ -183,6 +192,7 @@ function superficie(c, largo) { // disegna una volta sola la mappa del mondo nel
 }
 
 /* ---------- mappe reali ---------- */
+let striscia = null; // anelli di Saturno: lato illuminato, lato in ombra, opacità
 const cariche = []; // le più recenti in fondo: se ne tengono poche per non riempire la memoria
 function immagine(nome) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'mappe/' + nome + '.jpg'; }); }
 function carta(img) {
@@ -195,6 +205,7 @@ const libera = c => { for (const k of ['foto', 'foto2']) if (c[k]) { gl.deleteTe
 async function fotografa(c) {
   if (c.attesa || c.foto || c.senza) return; c.attesa = true; if (c === fuoco) nota();
   try {
+    if (c.anelli === 1 && !striscia) try { striscia = carta(await immagine('saturno-a')); } catch { } // senza file restano gli anelli disegnati
     c.foto = carta(await immagine(c.id + '-p')); cariche.push(c); // anteprima leggera, sempre reale
     const L = await Promise.all([immagine(c.id), ...(c.mappa > 1 ? [immagine(c.id + '-b')] : [])]); if (c.sis === sis) { libera(c); c.foto = carta(L[0]); if (L[1]) c.foto2 = carta(L[1]); cariche.push(c); while (cariche.length > 5) libera(cariche.find(x => x !== fuoco)); } }
   catch { if (!c.foto) c.senza = true; } // resta la superficie disegnata
@@ -202,15 +213,20 @@ async function fotografa(c) {
 }
 
 /* ---------- stato e camera ---------- */
-let sis = SOLARE, fuoco = tutti.get('saturno'), jd = Date.now() / 86400000 + 2440587.5, corre = true, volo = null, W = 1, H = 1, dpr = 1, qual = 1, spost = [0, 0];
+let sis = SOLARE, fuoco = tutti.get('terra'), jd = Date.now() / 86400000 + 2440587.5, corre = true, volo = null, W = 1, H = 1, dpr = 1, qual = 1, spost = [0, 0];
 const cam = { y: 0, p: .32, d: 1e6 }, vista = { pos: [0, 0, 0] };
 const distBase = c => c.R * (c.anelli === 1 ? 7.2 : 5.4), esterno = s => Math.max(...s.corpi.map(c => c.el ? c.el[0] : c.eq ? c.eq[0] : 0)) * UA;
 const luceY = c => { if (!c.padre) return cam.y; const p = posizione(c, jd); return Math.atan2(-p[1], -p[0]) + .8; };
+// inquadratura iniziale: Saturno dal lato illuminato degli anelli, la Luna come la vediamo dalla Terra
+const altezza = (c, y) => { if (c.anelli !== 1) return .16; const p = posizione(c, jd), n = asse(c).n, s = -Math.sign(dot(p, n)) * .34; let m = 0, d = 9; for (let q = -1.2; q <= 1.2; q += .02) { const e = Math.abs(dot([Math.cos(q) * Math.cos(y), Math.cos(q) * Math.sin(y), Math.sin(q)], n) - s); if (e < d - 1e-9) { d = e; m = q; } } return m; };
+let blocco = 0, piena = false; // blocco: 1 segue la faccia rivolta alla Terra, -1 quella nascosta; piena: Sole alle spalle di chi guarda
+const versoTerra = k => { const q = nor(lunaRel(fuoco, jd)); return { y: Math.atan2(-q[1] * k, -q[0] * k), p: Math.asin(-q[2] * k) }; };
 const arco = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function vai(c, op = {}) {
-  const cambia = c.sis !== sis, da = cambia ? null : [...vista.pos], a = { y: arco(cam.y, op.y ?? luceY(c)), p: op.p ?? (c.anelli === 1 ? .3 : .16), d: op.d ?? distBase(c) };
+  const cambia = c.sis !== sis, da = cambia ? null : [...vista.pos], a = { y: arco(cam.y, op.y ?? luceY(c)), p: op.p ?? altezza(c, op.y ?? luceY(c)), d: op.d ?? distBase(c) };
   if (cambia) for (const x of sis.corpi) if (x.tex) { libera(x); gl.deleteTexture(x.tex); x.tex = null; x.texW = 0; }
-  sis = c.sis; fuoco = c; if (cambia) { filo(); nomi(); cam.d = esterno(sis) * 3; cam.p = .7; }
+  if (c !== fuoco) piena = false; blocco = c.luna ? op.faccia || 1 : 0; sis = c.sis; fuoco = c; if (c.luna) { const v = versoTerra(blocco); a.y = arco(cam.y, v.y); a.p = v.p; }
+  if (cambia) { filo(); nomi(); cam.d = esterno(sis) * 3; cam.p = .7; }
   if (calmo || op.subito) { Object.assign(cam, a); volo = null; }
   else volo = { t: 0, da: da || [0, 0, 0], y: cam.y, p: cam.p, d: cam.d, a };
   scheda(); if (!op.zitto && location.hash.slice(1) !== c.id) history.replaceState(null, '', '#' + c.id);
@@ -234,7 +250,7 @@ function disegna(ora) {
     centro = sum(volo.da, sum(centro, volo.da, -1), e); cam.y = volo.y + (a.y - volo.y) * e; cam.p = volo.p + (a.p - volo.p) * e;
     const l0 = Math.log(volo.d), l1 = Math.log(a.d), su = Math.max(0, Math.log(tratto * .9 + 1) - Math.max(l0, l1)); cam.d = Math.exp(l0 + (l1 - l0) * e + su * Math.sin(Math.PI * e) ** 1);
     if (t === 1) volo = null;
-  }
+  } else if (blocco) Object.assign(cam, versoTerra(blocco));
   vista.pos = centro;
   const cp = Math.cos(cam.p), fuori = [cp * Math.cos(cam.y), cp * Math.sin(cam.y), Math.sin(cam.p)], occhio = sum(centro, fuori, cam.d);
   const av = mul(fuori, -1), de = nor(cross(av, [0, 0, 1])), su = cross(de, av), k = 2.75, m = Math.min(W - (W > 820 ? 372 : 0), H * .82), F = [k * m / W, k * m / H];
@@ -272,10 +288,10 @@ function scena(visti, rel, { av, de, su, F, m, k, occhio }) {
     if (z > est * 1.05) { const lim = (q, f, s) => { const a = q - est, b = q + est; return [Math.min(a / (z - est), a / (z + est)) * f + s, Math.max(b / (z - est), b / (z + est)) * f + s]; }, X = lim(x, F[0], spost[0]), Y = lim(y, F[1], spost[1]); Q = [X[0], Y[0], X[1], Y[1]].map(q => Math.max(-1, Math.min(1, q))); if (Q[0] >= Q[2] || Q[1] >= Q[3]) continue; }
     const A = orientamento(c, jd, sum(r, occhio), c.padre ? sum(rel.get(c.padre), occhio) : null), sc = 1 / (1 - (c.sch || 0)), loc = (q, s = 1) => [dot(q, A[0]), dot(q, A[1]), dot(q, A[2]) * s];
     gl.uniform4fv(u.Q, Q); gl.uniformMatrix3fv(u.B, false, [...loc(de, sc), ...loc(su, sc), ...loc(av, sc)]); gl.uniform3fv(u.C, mul(loc(r, sc), 1 / c.R)); gl.uniform1f(u.SC, sc);
-    gl.uniform3fv(u.L, st ? [0, 0, 1] : loc(nor(sum(rs, r, -1)))); gl.uniform1i(u.ST, st ? 1 : 0); gl.uniform1i(u.AN, c.anelli || 0); gl.uniform1i(u.MA, c.mare || 0); gl.uniform1i(u.BR, c.brace || 0);
+    gl.uniform3fv(u.L, st ? [0, 0, 1] : loc(piena && c === fuoco ? mul(av, -1) : nor(sum(rs, r, -1)))); gl.uniform1i(u.ST, st ? 1 : 0); gl.uniform1i(u.AN, c.anelli || 0); gl.uniform1i(u.MA, c.mare || 0); gl.uniform1i(u.BR, c.brace || 0);
     gl.uniform1f(u.RL, [0, 2, 4, 6, 7].includes(c.sup.k) ? [.055, 0, .05, 0, .02, 0, .05, .05][c.sup.k] : 0); gl.uniform1f(u.AT, c.atm ? c.atm[1] : 0); gl.uniform1f(u.AI, c.atm ? c.atm[2] : 0); gl.uniform3fv(u.AC, c.atm ? rgb(c.atm[0]) : c.rgb);
-    gl.uniform3fv(u.GC, stella.rgb); gl.uniform1f(u.LU, c.exo ? 1 : 0); gl.uniform2f(u.TX, 1 / c.texW, 2 / c.texW); gl.uniform1i(u.FO, c.foto ? c.foto2 ? c.mappa : 1 : 0); gl.uniform1i(u.U, 1); if (c.foto) gl.uniform1f(u.RL, 0);
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, c.foto2 || c.tex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c.foto || c.tex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.uniform3fv(u.GC, stella.rgb); gl.uniform1f(u.LU, c.exo ? 1 : 0); gl.uniform2f(u.TX, 1 / c.texW, 2 / c.texW); gl.uniform1i(u.FO, c.foto ? c.foto2 ? c.mappa : 1 : 0); gl.uniform1i(u.U, 1); gl.uniform1i(u.AR, c.anelli === 1 && c.foto && striscia ? 1 : 0); if (c.foto) gl.uniform1f(u.RL, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, c.anelli === 1 && striscia || c.foto2 || c.tex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c.foto || c.tex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   // bagliore della stella, spento quando un mondo la copre
   const vs = visti.find(v => v.c === stella); if (vs.z > 0 && vs.px < 60 && !visti.some(v => v !== vs && v.D < vs.D && Math.hypot(v.sx - vs.sx, v.sy - vs.sy) < v.px)) {
@@ -304,6 +320,12 @@ const lontano = km => km < 2e6 ? N(km) + ' km' : km < 1e8 ? N(km / 1e6, 1) + ' m
 const luce = km => { const s = km / 299792.458; return s < 60 ? N(s, 1) + ' secondi' : s < 5400 ? N(s / 60, 1) + ' minuti' : N(s / 3600, 1) + ' ore'; };
 const cifra = {};
 function nota() { const c = fuoco;  metti('nota', c.exo ? c.padre ? 'Aspetto immaginario: nessuno ha mai visto questa superficie. La posizione sull’orbita è arbitraria.' + (c.rIgnoto || c.aIgnota ? ' Dove manca una misura, il disegno usa un valore di comodo.' : '') : 'Aspetto illustrativo.' : c.attesa ? 'Sto caricando la mappa reale…' : c.credito && !c.senza ? 'Mappa reale. ' + c.credito : 'Superficie disegnata dal programma, non è una fotografia.'); }
+function viste() { // comandi di inquadratura e di luce
+  const c = fuoco, v = $('viste'); v.replaceChildren(); if (!c.padre || c.exo) return;
+  const b = (t, si, f) => { const x = el('button', t); x.type = 'button'; x.setAttribute('aria-pressed', si); x.onclick = () => { fermaVisita(); f(); viste(); }; v.append(x); };
+  if (c.luna) { b('Vista dalla Terra', blocco === 1, () => vai(c)); b('Faccia nascosta', blocco === -1, () => vai(c, { faccia: -1 })); }
+  b('Luce piena', piena, () => { piena = !piena; });
+}
 function scheda() {
   const c = fuoco, d = $('dati'); document.documentElement.style.setProperty('--tinta', c.col); d.replaceChildren(); for (const q in cifra) delete cifra[q];
   metti('tipo', c.di ? c.luna ? 'Satellite della Terra' : 'Luna di ' + c.padre.nome : c.exo ? c.tipo + (c.sis.dist ? ', a ' + N(c.sis.dist, c.sis.dist < 100 ? 1 : 0) + ' anni luce' : ', distanza ignota') : c.tipo); metti('nome', c.nome); metti('testo', c.txt);
@@ -318,7 +340,8 @@ function scheda() {
   $('confronto').parentNode.hidden = !!c.rIgnoto;
   metti('conf-testo', stessa ? 'È il metro di paragone per tutti gli altri mondi.' : k >= 1 ? `In fila, il diametro ${k > 1.15 ? 'è ' + N(k, k < 10 ? 1 : 0) + ' volte quello della Terra' : 'è quasi uguale a quello della Terra'} (in azzurro).` : `Nel diametro della Terra (in azzurro) starebbe ${N(1 / k, 1 / k < 10 ? 1 : 0)} volte.`);
   const v = $('vicini'), L = c.di ? luneDi(c.padre).filter(x => x !== c) : luneDi(c); v.replaceChildren(); if (L.length || c.di) { v.append(el('p', c.di ? 'Nello stesso sistema' : L.length > 1 ? 'Lune da visitare' : 'Luna da visitare')); for (const x of [...(c.di ? [c.padre] : []), ...L]) { const b = el('button', x.nome); b.type = 'button'; b.onclick = () => { fermaVisita(); vai(x); }; v.append(b); } }
-  nota();
+  if (c.luna) { const p = posizione(c.padre, jd), q = lunaRel(c, jd), k = dot(nor(mul(q, -1)), nor(mul(sum(p, q), -1))); riga('Vista dalla Terra', 'illuminata al ' + N((1 + k) * 50) + '%'); }
+  viste(); nota();
   $('scheda').scrollTop = 0; peso(); for (const b of $('filo').children) { const q = b.dataset.id === c.id || b.dataset.id === c.di; b.setAttribute('aria-current', q); if (q) $('filo').scrollTo({ left: b.offsetLeft - $('filo').clientWidth / 2 + 33, behavior: calmo ? 'auto' : 'smooth' }); }
 }
 function peso() { const c = fuoco, k = +$('peso').value; $('riga-peso').hidden = !c.g || c.id === 'terra'; if (c.g) metti('peso-qui', (c.padre && c.R > 20000 ? 'tra le sue nubi la bilancia segnerebbe ' : 'qui la bilancia segnerebbe ') + (k > 0 ? N(k * c.g / 9.81, k * c.g < 98 ? 2 : 0) + ' kg.' : '…')); }
@@ -371,7 +394,7 @@ const dita = new Map(); const zoom = f => { volo = null; cam.d = Math.max(fuoco.
 tela.onpointerdown = e => { fermaVisita(); tela.setPointerCapture(e.pointerId); dita.set(e.pointerId, [e.clientX, e.clientY]); };
 tela.onpointermove = e => {
   const v = dita.get(e.pointerId); if (!v) return; const apertura = () => { const [a, b] = [...dita.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, a0 = dita.size > 1 ? apertura() : 0; volo = null;
-  if (dita.size === 1) { cam.y -= (e.clientX - v[0]) * .006; cam.p = Math.max(-1.5, Math.min(1.5, cam.p + (e.clientY - v[1]) * .006)); } dita.set(e.pointerId, [e.clientX, e.clientY]); if (a0) zoom(a0 / Math.max(1, apertura()));
+  if (dita.size === 1) { if (blocco) { blocco = 0; viste(); } cam.y -= (e.clientX - v[0]) * .006; cam.p = Math.max(-1.5, Math.min(1.5, cam.p + (e.clientY - v[1]) * .006)); } dita.set(e.pointerId, [e.clientX, e.clientY]); if (a0) zoom(a0 / Math.max(1, apertura()));
 };
 tela.onpointerup = tela.onpointercancel = e => dita.delete(e.pointerId);
 tela.addEventListener('wheel', e => { e.preventDefault(); fermaVisita(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .0028)); }, { passive: false });
@@ -381,7 +404,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('resize', misura); const daHash = () => tutti.get(decodeURIComponent(location.hash.slice(1)));
 addEventListener('hashchange', () => { const c = daHash(); if (c && c !== fuoco) vai(c); });
-tela.addEventListener('webglcontextlost', e => e.preventDefault()); tela.addEventListener('webglcontextrestored', () => { for (const c of tutti.values()) { c.tex = c.foto = c.foto2 = null; c.texW = 0; } cariche.length = 0; prepara(); });
+tela.addEventListener('webglcontextlost', e => e.preventDefault()); tela.addEventListener('webglcontextrestored', () => { for (const c of tutti.values()) { c.tex = c.foto = c.foto2 = null; c.texW = 0; } cariche.length = 0; striscia = null; prepara(); });
 
 /* ---------- avvio ---------- */
 if (gl) prepara();
@@ -397,5 +420,22 @@ async function carica() { // il catalogo arriva dopo la prima immagine, così l'
   if ($('indice').open) elenco();
 }
 const inizio = daHash() || fuoco; sis = inizio.sis; misura(); filo(); nomi(); vai(inizio, { subito: true, zitto: true }); requestAnimationFrame(disegna); carica();
-window.erranti = { guarda: (y, p) => { volo = null; cam.y += y; cam.p = p; }, posizione, tutti, UA };
+
+/* ---------- installazione e uso senza rete ---------- */
+if ('serviceWorker' in navigator && isSecureContext) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  let invito = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); invito = e; $('installa').hidden = false; });
+  $('installa').onclick = async () => { if (!invito) return; invito.prompt(); await invito.userChoice; invito = null; $('installa').hidden = true; };
+  addEventListener('appinstalled', () => { $('installa').hidden = true; });
+  $('scarica').onclick = async () => {
+    const L = [...tutti.values()].filter(c => c.mappa).flatMap(c => [c.id + '-p', c.id, ...(c.anelli === 1 ? [c.id + '-a'] : []), ...(c.mappa > 1 ? [c.id + '-b'] : [])]).map(n => `mappe/${n}.jpg`), b = $('scarica'); let fatte = 0, perse = 0; b.disabled = true;
+    try {
+      const m = await caches.open('erranti-mappe-1'), coda = [...L]; navigator.storage?.persist?.().catch(() => {});
+      await Promise.all([1, 2, 3, 4].map(async () => { for (let u; (u = coda.shift());) { try { if (!await m.match(u)) await m.add(u); } catch { perse++; } metti('scaricate', `${++fatte} di ${L.length}`); } }));
+      metti('scaricate', perse ? `Mancano ${perse} file: controlla la rete e riprova.` : 'Fatto: ora hai tutte le mappe anche senza rete.');
+    } catch { metti('scaricate', 'Questo browser non permette di salvare le mappe.'); }
+    b.disabled = false;
+  };
+} else $('offline').hidden = true;
+window.erranti = { guarda: (y, p) => { volo = null; blocco = 0; cam.y += y; cam.p = p; }, posizione, tutti, UA };
 }

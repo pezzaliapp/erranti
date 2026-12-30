@@ -1,0 +1,11 @@
+{
+  "id": "./", "name": "Erranti, atlante dei pianeti", "short_name": "Erranti", "lang": "it",
+  "description": "Vola tra pianeti e lune con mappe reali, e tra oltre 6.400 pianeti di altre stelle.",
+  "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#0d0912", "theme_color": "#0d0912",
+  "categories": ["education"],
+  "icons": [
+    { "src": "icone/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icone/512-m.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
