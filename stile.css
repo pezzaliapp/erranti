@@ -60,6 +60,8 @@ footer>*{pointer-events:auto}
 .tempo{display:flex;gap:8px;flex-wrap:wrap;width:fit-content}
 #pausa{width:96px}
 nav{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.vicino nav{background:rgb(13 9 18/.72);border-radius:14px}
+.vicino header strong{text-shadow:0 0 3px #000,0 0 8px #000,0 0 16px #000}
 nav button{flex:none;background:none;border:0;border-radius:12px;padding:8px 10px;display:grid;justify-items:center;align-content:end;gap:6px;font-size:14px;height:80px;min-width:66px}
 nav i,#indice i{display:block;border-radius:50%;background:radial-gradient(circle at 32% 30%,var(--c),color-mix(in srgb,var(--c) 55%,#1a0f1c) 65%,#120b16)}
 nav button[aria-current=true]{background:var(--piano);color:var(--tinta)}

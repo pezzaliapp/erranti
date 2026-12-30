@@ -24,7 +24,7 @@ const SOLARE = {
   { id: 'terra', nome: 'Terra', tipo: 'Pianeta roccioso', R: 6371, sch: .00335, col: '#6fb1e0', polo: [0, 90], W: [190.147, 360.9856235],
     el: [1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0, 35999.37244981, 0.32327364, 0],
     massa: 5.972e24, g: 9.81, temp: 'circa 15 °C in media', giorno: '24 ore', lune: 1,
-    txt: 'L’unico mondo in cui sappiamo che esiste la vita. Sulla data di oggi, il lato illuminato che vedi è quello dove adesso è giorno.',
+    txt: 'L’unico mondo in cui sappiamo che esiste la vita. Sulla data di oggi, il lato illuminato che vedi è quello dove adesso è giorno. Avvicinati: compaiono laghi, fiumi e città.',
     sup: { k: 2, c: ['#0a2a55', '#3d6b35', '#b89a5e', '#f2f5f7'], s: 2 }, atm: ['#6fb4ff', .018, 1], mare: 1 },
   { id: 'luna', nome: 'Luna', tipo: 'Satellite', di: 'terra', R: 1737.4, col: '#cfc9c0', luna: 1, a: 384400, P: 27.3217,
     massa: 7.342e22, g: 1.62, temp: 'da −173 a 127 °C', giorno: '29,5 giorni',

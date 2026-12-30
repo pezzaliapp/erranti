@@ -109,13 +109,14 @@ if(CAP>0.){float l=abs(p.z)+fb(p*9.+s,5)*.03;c=mix(c,vec3(.95,.95,.97),smoothste
 o=vec4(clamp(c,0.,1.),h);}`;
 const F_CORPO = `#version 300 es
 precision highp float;precision highp int;in vec2 v;out vec4 o;
-uniform mat3 B;uniform vec3 C,L,AC,GC;uniform vec2 F,OF,TX;uniform float PX,SC,RL,AT,AI,LU;uniform int AN,ST,MA,BR,FO,AR;uniform sampler2D T,U;
+uniform mat3 B;uniform vec3 C,L,AC,GC;uniform vec2 F,OF,TX;uniform float PX,SC,RL,AT,AI,LU,DE,NU,GI,WE;uniform vec4 VA,VB;uniform sampler2D V,V2;uniform int AN,ST,MA,BR,FO,AR;uniform sampler2D T,U;
 ${RUMORE}
 vec3 li(vec3 c){return pow(max(c,0.),vec3(2.2));}
 vec4 anello(float r){float d=0.;vec3 c=vec3(.86,.77,.62);if(AN==1){if(r<1.236||r>2.33)return vec4(0);float g=.5+.5*no(vec3(r*60.,1.,4.)),f=.5+.5*no(vec3(r*230.,7.,2.));
 if(r<1.526){d=.1+.16*smoothstep(1.24,1.52,r)+.1*g;c*=.62;}else if(r<1.95){d=.72+.2*g+.1*f;c*=.86+.2*g*f;}else if(r<2.03){d=.07+.05*g;c*=.6;}else if(r<2.27){d=.55+.12*g+.05*f;c*=.8;if(abs(r-2.2165)<.0035)d=.03;}else d=.12*smoothstep(.006,.0,abs(r-2.327));}
 else if(AN==2){c=vec3(.55,.56,.58);d=.75*smoothstep(.006,.002,abs(r-2.001));for(int i=0;i<5;i++){float q=i==0?1.75:i==1?1.786:i==2?1.846:i==3?1.863:1.89;d+=.28*smoothstep(.004,.001,abs(r-q));}}
 else{c=vec3(.5,.52,.6);d=.22*smoothstep(.007,.001,abs(r-2.54))+.16*smoothstep(.006,.001,abs(r-2.148));}return vec4(li(c),clamp(d,0.,1.));}
+vec4 tess(sampler2D S,vec4 A,vec2 g){vec2 q=vec2(g.x+180.,90.-g.y)/A.w-A.xy;q.x=mod(q.x,360./A.w);if(q.x>=A.z||q.y<0.||q.y>=A.z)return vec4(0);vec4 t=textureLod(S,fract((q+A.xy)/A.z),0.);return vec4(t.rgb/max(t.a,.004),t.a);}
 vec4 vero(float r,float luce,float g){float x=(r*60268.-72000.)/69000.;if(x<.03||x>.991)return vec4(0);vec2 q=vec2(g*.873,0);vec3 c=li(textureGrad(U,vec2(x,luce>0.?.833:.5),q,vec2(0)).rgb)*(luce>0.?1.5:.6);return vec4(c,textureGrad(U,vec2(x,.167),q,vec2(0)).r);}
 void main(){vec2 s=(v-OF)/F;vec3 d=normalize(B*vec3(s,1.));float b=dot(C,d);float rr=abs(d.z)>1e-6?length((d*(C.z/d.z)-C).xy):0.,gr=min(fwidth(rr),.3);vec3 pe=C-b*d;float q=length(pe),px=PX*max(b,.01);
 vec3 Ls=normalize(vec3(L.xy,L.z*SC));vec4 fin=vec4(0);
@@ -128,11 +129,13 @@ vec2 w=vec2(fract(u.x),fract(u.x+.5)-.5);float fx=min(fwidth(w.x),fwidth(w.y)),f
 vec3 ea=vec3(-p.y,p.x,0)/cl,nn=cross(p,ea),n=p;if(RL>0.){vec2 e=max(TX,vec2(fx,fy)*.7);float hx=textureGrad(T,uv+vec2(e.x,0),gx,gy).a-textureGrad(T,uv-vec2(e.x,0),gx,gy).a,hy=textureGrad(T,uv+vec2(0,e.y),gx,gy).a-textureGrad(T,uv-vec2(0,e.y),gx,gy).a;
 n=normalize(p-RL*(ea*hx/(e.x*12.566*cl)+nn*hy/(e.y*6.283)));float vi=smoothstep(.0035,.0008,px);if(vi>0.)c*=1.+vi*.5*fb(p*260.,4);}
 vec3 z=vec3(0);if(FO>1)z=textureGrad(U,uv,gx,gy).rgb;if(FO==2){n=normalize(p-(ea*(z.r-.5)+nn*(z.g-.5))*2.1);}
-if(FO==3){vec2 of=vec2(dot(L,ea)/cl,dot(L,nn))*.0011;float om=textureGrad(U,uv+of,gx,gy).r;c=mix(c*(1.-.5*om),vec3(.93,.95,.97),z.r);}
-n=normalize(vec3(n.xy,n.z*SC));vec3 N0=normalize(vec3(p.xy,p.z*SC));float g=dot(N0,L),nl=dot(n,L);float dif=AT>0.?smoothstep(-.12-AT,1.,mix(g,nl,.7))*1.05:max(0.,nl)*smoothstep(-.06,.06,g);
+if(FO==3&&DE>0.){vec2 g=vec2(u.x*360.,u.y*180.-90.);vec4 f=tess(V2,VB,g);c=mix(c,li(pow(f.rgb,vec3(.86))),f.a*DE);f=tess(V,VA,g);
+float w=1.,mx=max(f.r,max(f.g,f.b));if(WE>0.)w=smoothstep(.03,.09,mx)*(1.-smoothstep(1.35,2.,f.b/max(max(f.r,f.g*.8),.02))*smoothstep(.5,.3,mx));c=mix(c,li(WE>0.?f.rgb*.94:pow(f.rgb,vec3(.86))),f.a*w*DE);}
+if(FO==3){z.r*=NU;z.g*=1.-GI;vec2 of=vec2(dot(L,ea)/cl,dot(L,nn))*.0011;float om=textureGrad(U,uv+of,gx,gy).r*NU;c=mix(c*(1.-.5*om),vec3(.93,.95,.97),z.r);}
+n=normalize(vec3(n.xy,n.z*SC));vec3 N0=normalize(vec3(p.xy,p.z*SC));float g=dot(N0,L),nl=dot(n,L);float dif=AT>0.?smoothstep(-.12-AT,1.,mix(g,nl,.7))*1.05:max(0.,nl)*smoothstep(-.06,.06,g);dif=mix(dif,max(dif,.8),GI);
 if(AN==1&&Ls.z*p.z<0.){float s2=-p.z/Ls.z;float ro=length((p+Ls*s2).xy);dif*=1.-(AR==1?.9*vero(ro,1.,.004).a:.82*anello(ro).a);}
 vec3 vd=normalize(vec3(d.xy,d.z/SC));float mu=max(0.,-dot(N0,vd));vec3 lu=mix(vec3(1),LU>0.?GC:vec3(1),.35);cs=c*lu*(dif*1.45+.006);
-if(MA==1&&(FO==3||t.a<.015)){float k=FO==3?z.b*(1.-z.r):1.,rf=max(0.,dot(reflect(vd,N0),L));cs+=vec3(1.,.9,.72)*(pow(rf,90.)*.5+pow(rf,14.)*.07)*k;}
+if(MA==1&&(FO==3||t.a<.015)){float k=FO==3?z.b*(1.-z.r)*(1.-.8*DE):1.,rf=max(0.,dot(reflect(vd,N0),L));cs+=vec3(1.,.9,.72)*(pow(rf,90.)*.5+pow(rf,14.)*.07)*k;}
 if(FO==3)cs+=vec3(1.,.72,.38)*z.g*z.g*(1.-.8*z.r)*smoothstep(.06,-.14,g)*.9;
 if(BR==1)cs+=c*smoothstep(.15,.9,t.a)*1.6;
 if(AI>0.){float f=pow(1.-mu,3.2);cs=mix(cs,li(AC)*1.1*smoothstep(-.2,.6,g),f*AI*.8);}
@@ -191,6 +194,63 @@ function superficie(c, largo) { // disegna una volta sola la mappa del mondo nel
   gl.bindTexture(gl.TEXTURE_2D, t); gl.generateMipmap(gl.TEXTURE_2D); if (c.tex) gl.deleteTexture(c.tex); c.tex = t; c.texW = largo;
 }
 
+/* ---------- Terra da vicino: riquadri NASA GIBS, caricati solo dove si guarda ---------- */
+const GIBS = 'https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/', LATO = 512, passoDi = z => 288 / 2 ** z;
+const STRATI = { blu: 'BlueMarble_NextGeneration/default/500m', sat: 'Landsat_WELD_CorrectedReflectance_TrueColor_Global_Annual/default/2000-12-01/31.25m' }; // 500 m fino al livello 7, circa 30 m fino all'11
+const vicina = { A: null, B: null, imm: new Map(), errori: new Map(), corso: new Set(), coda: [], prossima: 0, attiva: 0 };
+let suolo = null; // punto della Terra sotto chi guarda, in gradi: da vicino la vista ruota con lei
+const foglio = document.createElement('canvas'); foglio.width = foglio.height = LATO; const penna = foglio.getContext('2d');
+function atlante(n) {
+  const t = gl.createTexture(), fb = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, n * LATO, n * LATO);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  return { t, fb, n, W: [0, 0], z: -1, strato: '', posti: Array(n * n).fill('') };
+}
+function sposta(A, strato, z, lon, lat) { // centra la finestra e svuota i posti che cambiano riquadro
+  const n = A.n, p = passoDi(z), W0 = [Math.round((lon + 180) / p - n / 2), Math.max(0, Math.min(Math.max(0, 180 / p - n), Math.round((90 - lat) / p - n / 2)))];
+  if (A.z === z && A.strato === strato && A.W[0] === W0[0] && A.W[1] === W0[1]) return;
+  A.z = z; A.strato = strato; A.W = W0; A.nl = Math.round(360 / p); gl.bindFramebuffer(gl.FRAMEBUFFER, A.fb); gl.enable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const c = W0[0] + i, q = W0[1] + j, k = ((q % n + n) % n) * n + (c % n + n) % n, id = `${strato}/${z}/${q}/${(c % A.nl + A.nl) % A.nl}`;
+    if (A.posti[k] && A.posti[k].split('|')[0] !== id) { A.posti[k] = ''; gl.scissor(k % n * LATO, Math.floor(k / n) * LATO, LATO, LATO); gl.clear(gl.COLOR_BUFFER_BIT); }
+  }
+  gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+}
+function posa(A, q, c, budget) { // mette un riquadro nell'atlante; se manca, ingrandisce per ora quello più largo già scaricato
+  const i = ((c - A.W[0]) % A.nl + A.nl) % A.nl, j = q - A.W[1], n = A.n; if (i >= n || j < 0 || j >= n) return 0;
+  const k = q % n * n + ((A.W[0] + i) % n + n) % n, id = `${A.strato}/${A.z}/${q}/${c}`; if (A.posti[k] === id + '|1') return 0;
+  let img = vicina.imm.get(id), pronta = !!img; if (!img && !vicina.corso.has(id) && !vicina.coda.includes(id) && !(vicina.errori.get(id) > Date.now())) vicina.coda.push(id);
+  if (!budget || (!pronta && A.posti[k])) return 0; let su = 0; while (!img && ++su < 6 && A.z - su >= 2) img = vicina.imm.get(`${A.strato}/${A.z - su}/${q >> su}/${c >> su}`); if (!img) return 0;
+  const f = 2 ** su, l = LATO / f; if (su) penna.drawImage(img, (c % f) * l, (q % f) * l, l, l, 0, 0, LATO, LATO); else { vicina.imm.delete(id); vicina.imm.set(id, img); }
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, k % n * LATO, Math.floor(k / n) * LATO, gl.RGBA, gl.UNSIGNED_BYTE, su ? foglio : img); A.posti[k] = id + '|' + (su ? 0 : 1); return 1;
+}
+function scarica() {
+  while (vicina.coda.length && vicina.corso.size < 8) {
+    const id = vicina.coda.shift(), i = id.indexOf('/'), img = new Image(); vicina.corso.add(id); img.crossOrigin = 'anonymous'; img.src = GIBS + STRATI[id.slice(0, i)] + id.slice(i) + '.jpeg';
+    img.decode().then(() => { vicina.imm.set(id, img); while (vicina.imm.size > 160) vicina.imm.delete(vicina.imm.keys().next().value); }, () => vicina.errori.set(id, Date.now() + 60000)).finally(() => { vicina.corso.delete(id); scarica(); });
+  }
+}
+// r = Terra vista dall'occhio; loc porta nel suo sistema (sfera di raggio 1). Restituisce quanto dettaglio mostrare
+function dettaglio(c, r, loc, sc, { av, de, su, F, m, k }, D) {
+  const alta = D - c.R, forza = 1 - Math.min(1, Math.max(0, (alta - 11000) / 6000)); if (forza <= 0) { vicina.coda.length = 0; return 0; }
+  if (!vicina.A) { const n = Math.min(screen.width, screen.height) < 700 ? 6 : 8; vicina.A = atlante(n); vicina.B = atlante(n); }
+  const C = mul(loc(r, sc), 1 / c.R), a = loc(av, sc), d1 = loc(de, sc), d2 = loc(su, sc), kmPx = Math.max(1, alta) * 2 / (k * m * dpr), z = Math.max(2, Math.min(11, Math.floor(Math.log2(.5625 / (kmPx / 111.2)) + .35))), sat = z > 7;
+  const giu = nor(mul(C, -1)), lon = Math.atan2(giu[1], giu[0]) / G, lat = Math.asin(giu[2]) / G, { A, B } = vicina, zB = sat ? 7 : Math.max(2, z - 2);
+  sposta(A, sat ? 'sat' : 'blu', z, lon, lat); sposta(B, 'blu', zB, lon, lat);
+  const ora = performance.now(); if (ora > vicina.prossima) { // elenco dei riquadri in vista, dal centro ai bordi
+    vicina.prossima = ora + 150; const punti = [], dx = W > 820 ? 2 - 744 / W : 2;
+    for (let j = 0; j <= 14; j++) for (let i = 0; i <= 18; i++) {
+      const x = (-1 + dx * i / 18 - spost[0]) / F[0], y = (-1 + j / 7 - spost[1]) / F[1], d = nor(sum(sum(a, d1, x), d2, y)), b = dot(C, d), q = dot(C, C) - b * b; if (q >= 1 || b < 0) continue;
+      const p = sum(mul(d, b - Math.sqrt(1 - q)), C, -1); punti.push([x * x * F[0] ** 2 + y * y * F[1] ** 2, Math.atan2(p[1], p[0]) / G, Math.asin(Math.max(-1, Math.min(1, p[2]))) / G]);
+    }
+    punti.sort((p, q) => p[0] - q[0]); const elenco = (A) => { const s = new Set(), p = passoDi(A.z); for (const [, o, l] of punti) s.add(Math.min(Math.ceil(180 / p) - 1, Math.floor((90 - l) / p)) + '/' + Math.min(A.nl - 1, Math.floor((o + 180) / p))); return [...s].map(x => x.split('/').map(Number)); };
+    vicina.vista = [[B, elenco(B)], [A, elenco(A)]]; vicina.coda.length = 0;
+  }
+  let budget = 4; for (const [X, L] of vicina.vista) for (const [q, c] of L) budget -= posa(X, q, c, budget); scarica(); vicina.z = z; return forza;
+}
+const versoSuolo = s => { const c = tutti.get('terra'), [X, Y, n] = orientamento(c, jd), l = s.lat * G, o = s.lon * G, v = nor(sum(sum(mul(X, Math.cos(l) * Math.cos(o)), Y, Math.cos(l) * Math.sin(o)), n, Math.sin(l) * (1 - c.sch))); return { y: Math.atan2(v[1], v[0]), p: Math.asin(v[2]) }; };
+const daCamera = () => { const c = tutti.get('terra'), [X, Y, n] = orientamento(c, jd), f = [Math.cos(cam.p) * Math.cos(cam.y), Math.cos(cam.p) * Math.sin(cam.y), Math.sin(cam.p)], v = nor([dot(f, X), dot(f, Y), dot(f, n) / (1 - c.sch)]); return { lon: Math.atan2(v[1], v[0]) / G, lat: Math.asin(v[2]) / G }; };
+
 /* ---------- mappe reali ---------- */
 let striscia = null; // anelli di Saturno: lato illuminato, lato in ombra, opacità
 const cariche = []; // le più recenti in fondo: se ne tengono poche per non riempire la memoria
@@ -223,12 +283,14 @@ let blocco = 0, piena = false; // blocco: 1 segue la faccia rivolta alla Terra, 
 const versoTerra = k => { const q = nor(lunaRel(fuoco, jd)); return { y: Math.atan2(-q[1] * k, -q[0] * k), p: Math.asin(-q[2] * k) }; };
 const arco = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
 function vai(c, op = {}) {
+  const stesso = c === fuoco && (!volo || volo.stesso); // già lì: la camera segue il corpo mentre avanza sull'orbita
   const cambia = c.sis !== sis, da = cambia ? null : [...vista.pos], a = { y: arco(cam.y, op.y ?? luceY(c)), p: op.p ?? altezza(c, op.y ?? luceY(c)), d: op.d ?? distBase(c) };
   if (cambia) for (const x of sis.corpi) if (x.tex) { libera(x); gl.deleteTexture(x.tex); x.tex = null; x.texW = 0; }
   if (c !== fuoco) piena = false; blocco = c.luna ? op.faccia || 1 : 0; sis = c.sis; fuoco = c; if (c.luna) { const v = versoTerra(blocco); a.y = arco(cam.y, v.y); a.p = v.p; }
+  suolo = null; if (op.suolo) a.suolo = op.suolo;
   if (cambia) { filo(); nomi(); cam.d = esterno(sis) * 3; cam.p = .7; }
-  if (calmo || op.subito) { Object.assign(cam, a); volo = null; }
-  else volo = { t: 0, da: da || [0, 0, 0], y: cam.y, p: cam.p, d: cam.d, a };
+  if (calmo || op.subito) { Object.assign(cam, a.suolo ? { ...versoSuolo(a.suolo), d: a.d } : { y: a.y, p: a.p, d: a.d }); suolo = a.suolo || null; volo = null; }
+  else volo = { t: 0, da: da || [0, 0, 0], y: cam.y, p: cam.p, d: cam.d, a, stesso };
   scheda(); if (!op.zitto && location.hash.slice(1) !== c.id) history.replaceState(null, '', '#' + c.id);
 }
 const insieme = () => vai(sis.stella, { d: (sis === SOLARE ? 34 * UA : esterno(sis)) * 3.4, p: .75, y: cam.y });
@@ -246,14 +308,18 @@ function disegna(ora) {
   const P = new Map(); for (const c of sis.corpi) P.set(c, posizione(c, jd));
   let centro = P.get(fuoco);
   if (volo) {
-    volo.t += dt / 2.4; const t = Math.min(1, volo.t), e = t * t * t * (t * (t * 6 - 15) + 10), a = volo.a, tratto = len(sum(centro, volo.da, -1));
+    if (volo.stesso) volo.da = centro;
+    volo.t += dt / 2.4; const t = Math.min(1, volo.t), e = t * t * t * (t * (t * 6 - 15) + 10), a = volo.a.suolo ? Object.assign(volo.a, (q => ({ y: arco(volo.y, q.y), p: q.p }))(versoSuolo(volo.a.suolo))) : volo.a, tratto = len(sum(centro, volo.da, -1));
     centro = sum(volo.da, sum(centro, volo.da, -1), e); cam.y = volo.y + (a.y - volo.y) * e; cam.p = volo.p + (a.p - volo.p) * e;
     const l0 = Math.log(volo.d), l1 = Math.log(a.d), su = Math.max(0, Math.log(tratto * .9 + 1) - Math.max(l0, l1)); cam.d = Math.exp(l0 + (l1 - l0) * e + su * Math.sin(Math.PI * e) ** 1);
-    if (t === 1) volo = null;
+    if (t === 1) { suolo = a.suolo || null; volo = null; }
   } else if (blocco) Object.assign(cam, versoTerra(blocco));
+  else if (fuoco.id === 'terra') { if (!suolo && cam.d < fuoco.R * 2.3) suolo = daCamera(); else if (suolo && cam.d > fuoco.R * 2.5) suolo = null; if (suolo) Object.assign(cam, versoSuolo(suolo)); }
   vista.pos = centro;
+  document.body.classList.toggle('vicino', fuoco.id === 'terra' && cam.d < fuoco.R * 2.3);
   const cp = Math.cos(cam.p), fuori = [cp * Math.cos(cam.y), cp * Math.sin(cam.y), Math.sin(cam.p)], occhio = sum(centro, fuori, cam.d);
-  const av = mul(fuori, -1), de = nor(cross(av, [0, 0, 1])), su = cross(de, av), k = 2.75, m = Math.min(W - (W > 820 ? 372 : 0), H * .82), F = [k * m / W, k * m / H];
+  const dritto = fuoco.id === 'terra' ? Math.max(0, Math.min(1, (2.3 - cam.d / fuoco.R) / .9)) : 0; // da vicino il nord geografico va in alto
+  const av = mul(fuori, -1), de = nor(cross(av, dritto ? sum(mul([0, 0, 1], 1 - dritto), asse(fuoco).n, dritto) : [0, 0, 1])), su = cross(de, av), k = 2.75, m = Math.min(W - (W > 820 ? 372 : 0), H * .82), F = [k * m / W, k * m / H];
   const rel = new Map(), visti = [];
   for (const c of sis.corpi) {
     const r = sum(P.get(c), occhio, -1), z = dot(r, av), D = len(r), x = dot(r, de), y = dot(r, su); rel.set(c, r);
@@ -290,7 +356,10 @@ function scena(visti, rel, { av, de, su, F, m, k, occhio }) {
     gl.uniform4fv(u.Q, Q); gl.uniformMatrix3fv(u.B, false, [...loc(de, sc), ...loc(su, sc), ...loc(av, sc)]); gl.uniform3fv(u.C, mul(loc(r, sc), 1 / c.R)); gl.uniform1f(u.SC, sc);
     gl.uniform3fv(u.L, st ? [0, 0, 1] : loc(piena && c === fuoco ? mul(av, -1) : nor(sum(rs, r, -1)))); gl.uniform1i(u.ST, st ? 1 : 0); gl.uniform1i(u.AN, c.anelli || 0); gl.uniform1i(u.MA, c.mare || 0); gl.uniform1i(u.BR, c.brace || 0);
     gl.uniform1f(u.RL, [0, 2, 4, 6, 7].includes(c.sup.k) ? [.055, 0, .05, 0, .02, 0, .05, .05][c.sup.k] : 0); gl.uniform1f(u.AT, c.atm ? c.atm[1] : 0); gl.uniform1f(u.AI, c.atm ? c.atm[2] : 0); gl.uniform3fv(u.AC, c.atm ? rgb(c.atm[0]) : c.rgb);
-    gl.uniform3fv(u.GC, stella.rgb); gl.uniform1f(u.LU, c.exo ? 1 : 0); gl.uniform2f(u.TX, 1 / c.texW, 2 / c.texW); gl.uniform1i(u.FO, c.foto ? c.foto2 ? c.mappa : 1 : 0); gl.uniform1i(u.U, 1); gl.uniform1i(u.AR, c.anelli === 1 && c.foto && striscia ? 1 : 0); if (c.foto) gl.uniform1f(u.RL, 0);
+    gl.uniform3fv(u.GC, stella.rgb); gl.uniform1f(u.LU, c.exo ? 1 : 0); gl.uniform2f(u.TX, 1 / c.texW, 2 / c.texW); gl.uniform1i(u.FO, c.foto ? c.foto2 ? c.mappa : 1 : 0); gl.uniform1i(u.U, 1); const vic = c.id === 'terra' && c.foto2 ? dettaglio(c, r, loc, sc, { av, de, su, F, m, k }, D) : 0, giuDa = (a, b) => { const q = Math.max(0, Math.min(1, (a - (D - c.R)) / (a - b))); return q * q * (3 - 2 * q); };
+    gl.uniform1f(u.DE, vic); gl.uniform1f(u.NU, vic ? 1 - giuDa(9000, 3000) : 1); gl.uniform1f(u.GI, vic ? giuDa(5000, 1500) : 0); gl.uniform1i(u.V, 2); gl.uniform1i(u.V2, 3);
+    if (vic) { const { A, B } = vicina; gl.uniform1f(u.WE, A.strato === 'sat' ? 1 : 0); gl.uniform4f(u.VA, ...A.W, A.n, passoDi(A.z)); gl.uniform4f(u.VB, ...B.W, B.n, passoDi(B.z)); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, B.t); }
+    gl.uniform1i(u.AR, c.anelli === 1 && c.foto && striscia ? 1 : 0); if (c.foto) gl.uniform1f(u.RL, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, c.anelli === 1 && striscia || c.foto2 || c.tex); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c.foto || c.tex); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   // bagliore della stella, spento quando un mondo la copre
@@ -319,11 +388,12 @@ const durata = g => g < 1.5 ? N(g * 24, 1) + ' ore' : g < 700 ? N(g, g < 100 ? 1
 const lontano = km => km < 2e6 ? N(km) + ' km' : km < 1e8 ? N(km / 1e6, 1) + ' milioni di km' : N(km / UA, 2) + ' UA, ' + N(km / 1e6) + ' milioni di km';
 const luce = km => { const s = km / 299792.458; return s < 60 ? N(s, 1) + ' secondi' : s < 5400 ? N(s / 60, 1) + ' minuti' : N(s / 3600, 1) + ' ore'; };
 const cifra = {};
-function nota() { const c = fuoco;  metti('nota', c.exo ? c.padre ? 'Aspetto immaginario: nessuno ha mai visto questa superficie. La posizione sull’orbita è arbitraria.' + (c.rIgnoto || c.aIgnota ? ' Dove manca una misura, il disegno usa un valore di comodo.' : '') : 'Aspetto illustrativo.' : c.attesa ? 'Sto caricando la mappa reale…' : c.credito && !c.senza ? 'Mappa reale. ' + c.credito : 'Superficie disegnata dal programma, non è una fotografia.'); }
+function nota() { const c = fuoco;  metti('nota', c.exo ? c.padre ? 'Aspetto immaginario: nessuno ha mai visto questa superficie. La posizione sull’orbita è arbitraria.' + (c.rIgnoto || c.aIgnota ? ' Dove manca una misura, il disegno usa un valore di comodo.' : '') : 'Aspetto illustrativo.' : c.attesa ? 'Sto caricando la mappa reale…' : c.credito && !c.senza ? 'Mappa reale. ' + c.credito + (c.id === 'terra' ? ' Da vicino, con la rete: Blue Marble e Landsat (circa 30 m per punto, intorno al 2000), senza nuvole e sempre in luce, da NASA GIBS.' : '') : 'Superficie disegnata dal programma, non è una fotografia.'); }
 function viste() { // comandi di inquadratura e di luce
   const c = fuoco, v = $('viste'); v.replaceChildren(); if (!c.padre || c.exo) return;
   const b = (t, si, f) => { const x = el('button', t); x.type = 'button'; x.setAttribute('aria-pressed', si); x.onclick = () => { fermaVisita(); f(); viste(); }; v.append(x); };
   if (c.luna) { b('Vista dalla Terra', blocco === 1, () => vai(c)); b('Faccia nascosta', blocco === -1, () => vai(c, { faccia: -1 })); }
+  if (c.id === 'terra') b('Italia da vicino', false, () => vai(c, { suolo: { lon: 12.4, lat: 42.2 }, d: c.R + 1900 }));
   b('Luce piena', piena, () => { piena = !piena; });
 }
 function scheda() {
@@ -390,11 +460,11 @@ $('altri').onclick = () => { quanti += 120; elenco(); };
 $('caso').onclick = () => { const L = catalogo.filter(c => c !== fuoco); $('indice').close(); fermaVisita(); vai(L[Math.floor(Math.random() * L.length)]); };
 $('indice').onclick = e => { if (e.target === $('indice')) $('indice').close(); };
 
-const dita = new Map(); const zoom = f => { volo = null; cam.d = Math.max(fuoco.R * 1.25, Math.min(esterno(sis) * 8, cam.d * f)); };
+const dita = new Map(); const zoom = f => { volo = null; const R = fuoco.R; if (fuoco.id === 'terra' && cam.d * Math.min(1, f) < R * 2) { cam.d = Math.max(R + 60, R + (cam.d - R) * f); return; } cam.d = Math.max(fuoco.R * 1.25, Math.min(esterno(sis) * 8, cam.d * f)); };
 tela.onpointerdown = e => { fermaVisita(); tela.setPointerCapture(e.pointerId); dita.set(e.pointerId, [e.clientX, e.clientY]); };
 tela.onpointermove = e => {
   const v = dita.get(e.pointerId); if (!v) return; const apertura = () => { const [a, b] = [...dita.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, a0 = dita.size > 1 ? apertura() : 0; volo = null;
-  if (dita.size === 1) { if (blocco) { blocco = 0; viste(); } cam.y -= (e.clientX - v[0]) * .006; cam.p = Math.max(-1.5, Math.min(1.5, cam.p + (e.clientY - v[1]) * .006)); } dita.set(e.pointerId, [e.clientX, e.clientY]); if (a0) zoom(a0 / Math.max(1, apertura()));
+  if (dita.size === 1) { if (blocco) { blocco = 0; viste(); } if (suolo) { const g = Math.min(.006, (cam.d / fuoco.R - 1) * 2 / (2.75 * Math.min(W - (W > 820 ? 372 : 0), H * .82))) / G; suolo.lon -= (e.clientX - v[0]) * g / Math.max(.15, Math.cos(suolo.lat * G)); suolo.lat = Math.max(-88, Math.min(88, suolo.lat + (e.clientY - v[1]) * g)); } cam.y -= (e.clientX - v[0]) * .006; cam.p = Math.max(-1.5, Math.min(1.5, cam.p + (e.clientY - v[1]) * .006)); } dita.set(e.pointerId, [e.clientX, e.clientY]); if (a0) zoom(a0 / Math.max(1, apertura()));
 };
 tela.onpointerup = tela.onpointercancel = e => dita.delete(e.pointerId);
 tela.addEventListener('wheel', e => { e.preventDefault(); fermaVisita(); zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * .0028)); }, { passive: false });
@@ -404,7 +474,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('resize', misura); const daHash = () => tutti.get(decodeURIComponent(location.hash.slice(1)));
 addEventListener('hashchange', () => { const c = daHash(); if (c && c !== fuoco) vai(c); });
-tela.addEventListener('webglcontextlost', e => e.preventDefault()); tela.addEventListener('webglcontextrestored', () => { for (const c of tutti.values()) { c.tex = c.foto = c.foto2 = null; c.texW = 0; } cariche.length = 0; striscia = null; prepara(); });
+tela.addEventListener('webglcontextlost', e => e.preventDefault()); tela.addEventListener('webglcontextrestored', () => { for (const c of tutti.values()) { c.tex = c.foto = c.foto2 = null; c.texW = 0; } cariche.length = 0; striscia = null; vicina.A = vicina.B = null; vicina.prossima = 0; prepara(); });
 
 /* ---------- avvio ---------- */
 if (gl) prepara();
@@ -437,5 +507,5 @@ if ('serviceWorker' in navigator && isSecureContext) {
     b.disabled = false;
   };
 } else $('offline').hidden = true;
-window.erranti = { guarda: (y, p) => { volo = null; blocco = 0; cam.y += y; cam.p = p; }, posizione, tutti, UA };
+window.erranti = { vicina, dove: () => ({ ...suolo, alta: cam.d - fuoco.R, volo: !!volo }), guarda: (y, p) => { volo = null; suolo = null; blocco = 0; cam.y += y; cam.p = p; }, posizione, tutti, UA };
 }

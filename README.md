@@ -30,6 +30,7 @@ Poi apri http://localhost:8000
 - **Orbite:** elementi approssimati del JPL (NASA), validi dal 1800 al 2050.
 - **Pianeti di altre stelle:** NASA Exoplanet Archive, gestito dal Caltech per conto della NASA.
 - **Mappe:** NASA, JPL-Caltech, USGS Astrogeology, Space Science Institute, Johns Hopkins APL, Arizona State University. Il credito di ogni mondo è nella sua scheda e in `dati.js`.
+- **Terra da vicino:** riquadri Blue Marble Next Generation (500 m) e Landsat WELD (circa 30 m, anno 2000), caricati dal browser solo dove si guarda, senza chiavi né costi. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS).
 - **Saturno, Urano, Nettuno:** this work used data acquired from the NASA/ESA HST Space Telescope, associated with OPAL program (PI: Simon, GO13937), and archived by the Space Telescope Science Institute, which is operated by the Association of Universities for Research in Astronomy, Inc. DOI: [10.17909/T9G593](https://doi.org/10.17909/T9G593)
 - **Carattere:** Schibsted Grotesk, licenza SIL Open Font (`font/OFL.txt`).
 
