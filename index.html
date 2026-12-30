@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Erranti, atlante dei pianeti</title>
+<meta name="claude:search" content="Atlante 3D interattivo dei pianeti in italiano. Si vola tra Sole, pianeti, pianeti nani e lune principali in scala reale, alla data scelta, e tra gli oltre 6.400 pianeti extrasolari confermati del catalogo NASA. Schede con dati, confronto con la Terra, calcolo del peso, visita guidata, ricerca e filtri. Simile a un planetario o a un simulatore del sistema solare.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Atlante 3D gratuito in italiano: vola tra pianeti e lune con mappe reali di NASA, ESA e USGS, e tra oltre 6.400 pianeti di altre stelle.">
+<meta property="og:title" content="Erranti, atlante dei pianeti"><meta property="og:description" content="Vola tra pianeti e lune con mappe reali, gratis e nel browser."><meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23e8d3a2'/%3E%3Cellipse cx='16' cy='16' rx='15' ry='4' fill='none' stroke='%23b8a47c' stroke-width='2' transform='rotate(-18 16 16)'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="stile.css">
+</head><body>
+<canvas id="cielo" aria-label="Vista 3D dei pianeti. Trascina per girare, usa la rotella o due dita per avvicinarti."></canvas>
+<div id="nomi"></div>
+<header>
+  <strong>Erranti</strong>
+  <button id="apri-indice" type="button">Tutti i mondi</button>
+  <button id="insieme" type="button">Vista d’insieme</button>
+  <button id="visita" type="button" aria-pressed="false">Visita guidata</button>
+</header>
+<aside id="scheda" aria-live="polite">
+  <div class="testa"><div><p id="tipo"></p><h1 id="nome"></h1></div><button id="espandi" type="button" aria-expanded="false">Scheda</button></div>
+  <div class="corpo">
+    <p id="testo"></p>
+    <dl id="dati"></dl>
+    <figure><svg id="confronto" role="img"></svg><figcaption id="conf-testo"></figcaption></figure>
+    <p id="riga-peso"><label for="peso">Se sulla Terra pesi</label> <input id="peso" type="number" min="1" max="500" value="70" inputmode="numeric"> kg, <span id="peso-qui"></span></p>
+    <div id="vicini"></div>
+    <p id="nota"></p>
+  </div>
+</aside>
+<footer>
+  <div class="tempo">
+    <button id="pausa" type="button">Pausa</button>
+    <label class="v" for="ritmo">Velocità del tempo</label>
+    <select id="ritmo"><option value="1.1574074e-5">Tempo reale</option><option value=".0069444" selected>10 minuti al secondo</option><option value=".0416667">1 ora al secondo</option><option value="1">1 giorno al secondo</option><option value="10">10 giorni al secondo</option><option value="60">2 mesi al secondo</option></select>
+    <label class="v" for="data">Data</label>
+    <input id="data" type="date" min="1800-01-02" max="2049-12-30">
+    <button id="oggi" type="button">Adesso</button>
+  </div>
+  <nav id="filo" aria-label="Mondi di questo sistema"></nav>
+</footer>
+<dialog id="indice" aria-label="Tutti i mondi">
+  <div class="barra"><input id="cerca" type="search" placeholder="Cerca un pianeta, una luna, una stella" aria-label="Cerca"><button id="chiudi" type="button">Chiudi</button></div>
+  <div id="elenco"></div>
+  <section id="catalogo"><h2>Pianeti di altre stelle</h2><p id="stato">Sto caricando il catalogo completo…</p>
+    <div class="filtri">
+      <label class="v" for="taglia">Mostra</label><select id="taglia"><option value="tutti">Tutte le taglie</option><option value="terra">Taglia terrestre</option><option value="super">Super-Terre</option><option value="mini">Mini-Nettuno</option><option value="giganti">Nettuniani e giganti</option><option value="miti">Terrestri e temperati</option></select>
+      <label class="v" for="ordine">Ordina per</label><select id="ordine"><option value="vicini">Prima i più vicini</option><option value="recenti">Prima i più recenti</option><option value="grandi">Prima i più grandi</option><option value="piccoli">Prima i più piccoli</option><option value="caldi">Prima i più caldi</option><option value="nome">In ordine di nome</option></select>
+      <button id="caso" type="button">Uno a caso</button></div>
+    <p id="conta" aria-live="polite"></p><ul id="lista"></ul><button id="altri" type="button">Mostra altri</button></section>
+  <details><summary>Dati, precisione e licenze</summary>
+    <p>Posizioni di Sole e pianeti calcolate con gli elementi orbitali approssimati pubblicati dal JPL della NASA, validi dal 1800 al 2050. Per pianeti nani e lune le posizioni sono indicative. Dimensioni e distanze sono in scala reale.</p>
+    <p>Pianeti, Cerere, Plutone e tutte le lune usano mappe reali di sonde e telescopi: i crediti sono nelle schede. NASA, ESA e USGS non sostengono né approvano questo progetto. Il Sole e gli anelli sono disegnati, come Haumea, Makemake ed Eris, che nessuna sonda ha mai visitato. I pianeti di altre stelle hanno un aspetto immaginario, basato su taglia e temperatura, e una posizione sull’orbita arbitraria. Le stelle di sfondo sono illustrative.</p>
+    <p>Pianeti di altre stelle: tabella Planetary Systems Composite del <a href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive</a>, gestito dal Caltech per conto della NASA. Raggi e masse non misurati sono stime e la scheda lo segnala. “Temperati” indica solo la temperatura calcolata, non che siano abitabili.</p>
+    <p>Progetto indipendente, non affiliato alla NASA né ad altri siti. Codice, testi e interfaccia originali. Carattere: Schibsted Grotesk, licenza SIL Open Font.</p></details>
+</dialog>
+<p id="errore" hidden>Questo browser non riesce a mostrare la grafica 3D (serve WebGL 2). Schede e indice funzionano comunque.</p>
+<script src="dati.js"></script>
+<script src="app.js"></script>
+</body></html>
